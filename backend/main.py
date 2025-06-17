@@ -3,9 +3,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import List, Dict
 from cerebras.cloud.sdk import Cerebras
 from dotenv import load_dotenv
+from datetime import datetime, timedelta
+from collections import defaultdict
 
 # Load environment variables
 load_dotenv()
@@ -16,7 +18,7 @@ app = FastAPI(title="AI Chat Backend")
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],  # Frontend URL
+    allow_origins=["http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -27,79 +29,86 @@ client = Cerebras(
     api_key=os.getenv("CEREBRAS_API_KEY")
 )
 
-# Pydantic models
-class ChatMessage(BaseModel):
-    role: str
-    content: str
-
-class ChatRequest(BaseModel):
-    messages: List[ChatMessage]
-    model: str = "llama-4-scout-17b-16e-instruct"
-    stream: bool = True
-
-class ModelInfo(BaseModel):
-    id: str
-    name: str
-    speed_tokens_per_second: int
-    best_for: str
-
-# Available models
-AVAILABLE_MODELS = {
-    "llama-4-scout-17b-16e-instruct": {
-        "name": "Llama 4 Scout",
-        "speed_tokens_per_second": 2600,
-        "best_for": "High-speed, high-quality responses"
-    },
+# Model configurations
+MODEL_CONFIGS = {
     "llama3.1-8b": {
-        "name": "Llama 3.1 8B",
-        "speed_tokens_per_second": 2200,
-        "best_for": "Quick responses, general chat"
+        "max_context": 8192,
+        "requests_per_minute": 30,
+        "tokens_per_minute": 60000
     },
     "llama-3.3-70b": {
-        "name": "Llama 3.3 70B",
-        "speed_tokens_per_second": 2100,
-        "best_for": "Complex questions, detailed analysis"
+        "max_context": 8192,
+        "requests_per_minute": 30,
+        "tokens_per_minute": 60000
+    },
+    "llama-4-scout-17b-16e-instruct": {
+        "max_context": 8192,
+        "requests_per_minute": 30,
+        "tokens_per_minute": 60000
     },
     "qwen-3-32b": {
-        "name": "Qwen 3 32B",
-        "speed_tokens_per_second": 2100,
-        "best_for": "Hybrid reasoning tasks"
+        "max_context": 16382,
+        "requests_per_minute": 30,
+        "tokens_per_minute": 60000
     }
 }
 
-@app.get("/api/models")
-async def list_models():
-    """List all available models and their capabilities."""
-    return {
-        "models": [
-            ModelInfo(
-                id=model_id,
-                name=info["name"],
-                speed_tokens_per_second=info["speed_tokens_per_second"],
-                best_for=info["best_for"]
-            )
-            for model_id, info in AVAILABLE_MODELS.items()
-        ]
-    }
+# Simple rate limiting
+request_counts = defaultdict(lambda: {"count": 0, "last_reset": datetime.now()})
+
+def check_rate_limit(model: str) -> bool:
+    """Check if we're within rate limits for the model."""
+    now = datetime.now()
+    model_config = MODEL_CONFIGS.get(model)
+    if not model_config:
+        return True  # Unknown model, let Cerebras handle it
+    
+    # Reset counter if a minute has passed
+    if (now - request_counts[model]["last_reset"]) > timedelta(minutes=1):
+        request_counts[model] = {"count": 0, "last_reset": now}
+    
+    # Check if we're over the limit
+    if request_counts[model]["count"] >= model_config["requests_per_minute"]:
+        return False
+    
+    request_counts[model]["count"] += 1
+    return True
+
+class ChatRequest(BaseModel):
+    messages: List[Dict[str, str]]
+    model: str
+    stream: bool = True
 
 @app.post("/api/chat")
 async def chat_completion(request: ChatRequest):
     """Handle chat completion requests with streaming support."""
     try:
+        # Check rate limit
+        if not check_rate_limit(request.model):
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded. Please try again in a minute."
+            )
+        
+        # Check context length
+        total_tokens = sum(len(msg["content"].split()) for msg in request.messages)
+        model_config = MODEL_CONFIGS.get(request.model)
+        if model_config and total_tokens > model_config["max_context"]:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Message too long. Maximum context length for {request.model} is {model_config['max_context']} tokens."
+            )
+
         if request.stream:
-            # Return streaming response
             return StreamingResponse(
                 stream_chat_completion(request),
                 media_type="text/event-stream"
             )
         else:
-            # Return regular response
-            completion = client.chat.completions.create(
-                messages=[{"role": msg.role, "content": msg.content} for msg in request.messages],
-                model=request.model,
-                stream=False
+            return client.chat.completions.create(
+                messages=request.messages,
+                model=request.model
             )
-            return completion
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -107,18 +116,16 @@ async def stream_chat_completion(request: ChatRequest):
     """Stream chat completion responses."""
     try:
         stream = client.chat.completions.create(
-            messages=[{"role": msg.role, "content": msg.content} for msg in request.messages],
+            messages=request.messages,
             model=request.model,
             stream=True
         )
         
         for chunk in stream:
             if chunk.choices[0].delta.content:
-                # Proper SSE format
                 content = chunk.choices[0].delta.content.replace('\n', '\\n')
                 yield f"data: {content}\n\n"
         
-        # Send end signal
         yield "data: [DONE]\n\n"
     except Exception as e:
         yield f"data: Error: {str(e)}\n\n"
