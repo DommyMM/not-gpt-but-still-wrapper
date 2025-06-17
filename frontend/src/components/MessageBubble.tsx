@@ -6,6 +6,7 @@ import MessageActions from './MessageActions';
 import MessageMetrics from './MessageMetrics';
 import VersionSwitcher from './VersionSwitcher';
 import ThinkingSection from './ThinkingSection';
+import VoiceSelector, { createOptimizedUtterance } from './VoiceSelector';
 
 interface Message {
   id: string;
@@ -61,6 +62,8 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
   const [showActions, setShowActions] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showModelSelector, setShowModelSelector] = useState(false);
+  const [showVoiceSelector, setShowVoiceSelector] = useState(false);
+  const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
 
   // Parse thinking content
   const { thinkingContent, mainContent } = parseThinkingContent(message.content);
@@ -82,8 +85,7 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
         window.speechSynthesis.cancel();
         setIsSpeaking(false);
       } else {
-        // Speak only the main content, not the thinking
-        const utterance = new SpeechSynthesisUtterance(mainContent);
+        const utterance = createOptimizedUtterance(mainContent, selectedVoice);
         utterance.onstart = () => setIsSpeaking(true);
         utterance.onend = () => setIsSpeaking(false);
         utterance.onerror = () => setIsSpeaking(false);
@@ -119,6 +121,7 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
       onMouseLeave={() => {
         setShowActions(false);
         setShowModelSelector(false);
+        setShowVoiceSelector(false);
       }}
     >
       <div className={`max-w-3xl rounded-2xl p-4 relative ${
@@ -150,6 +153,14 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
               models={models}
               handleRetry={handleRetry}
             />
+            {isAI && (
+              <VoiceSelector
+                selectedVoice={selectedVoice}
+                onVoiceSelect={setSelectedVoice}
+                showSelector={showVoiceSelector}
+                onToggleSelector={() => setShowVoiceSelector(!showVoiceSelector)}
+              />
+            )}
           </div>
         )}
 

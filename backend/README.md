@@ -36,14 +36,9 @@ Server will be available at `http://localhost:8000`
 
 ```
 backend/
-├── main.py                 # FastAPI application entry point
+├── main.py                 # FastAPI application with all endpoints and logic
 ├── requirements.txt        # Python dependencies
-├── .env                   # Environment variables
-├── services/
-│   ├── cerebras_service.py # Cerebras API integration
-│   └── conversation.py     # Basic conversation management
-└── models/
-    └── schemas.py          # Pydantic models
+└── .env                   # Environment variables
 ```
 
 ## API Endpoints
@@ -52,58 +47,25 @@ backend/
 ```python
 POST /api/chat
 {
-    "message": "What is machine learning?",
-    "model": "llama3.1-8b"
-}
-
-Response:
-{
-    "message": "Machine learning is...",
+    "messages": [
+        {"role": "user", "content": "What is machine learning?"}
+    ],
     "model": "llama3.1-8b",
-    "tokens_used": 157,
-    "response_time_ms": 234
+    "stream": true
 }
+
+Response (streaming):
+data: Machine learning is...
+data: [RATE] 2200 157 0.071
+data: [DONE]
 ```
 
-### Translation
-```python
-POST /api/translate
-{
-    "text": "Hello, how are you?",
-    "target_language": "spanish"
-}
-
-Response:
-{
-    "original_text": "Hello, how are you?",
-    "translated_text": "Hola, ¿cómo estás?",
-    "source_language": "english",
-    "target_language": "spanish"
-}
-```
-
-### List Models
-```python
-GET /api/models
-
-Response:
-{
-    "models": [
-        {
-            "id": "llama3.1-8b",
-            "name": "Llama 3.1 8B",
-            "speed_tokens_per_second": 2200,
-            "best_for": "Quick responses, general chat"
-        },
-        {
-            "id": "llama-3.3-70b",
-            "name": "Llama 3.3 70B",
-            "speed_tokens_per_second": 2100,
-            "best_for": "Complex questions, detailed analysis"
-        }
-    ]
-}
-```
+### Features
+- Streaming responses with real-time token rate calculation
+- Rate limiting per model
+- Context length validation
+- Error handling and proper HTTP status codes
+- CORS configuration for frontend integration
 
 ## Configuration
 
@@ -116,29 +78,15 @@ CEREBRAS_API_KEY=your_api_key_here
 - `llama3.1-8b` - 8B params, 2200 tokens/s
 - `llama-3.3-70b` - 70B params, 2100 tokens/s  
 - `qwen-3-32b` - 32B params, 2100 tokens/s
+- `llama-4-scout-17b-16e-instruct` - 17B params, 2600 tokens/s
 
 ## Data Models
 
 ```python
 class ChatRequest(BaseModel):
-    message: str
-    model: str = "llama3.1-8b"
-
-class ChatResponse(BaseModel):
-    message: str
+    messages: List[Dict[str, str]]
     model: str
-    tokens_used: int
-    response_time_ms: float
-
-class TranslationRequest(BaseModel):
-    text: str
-    target_language: str
-
-class TranslationResponse(BaseModel):
-    original_text: str
-    translated_text: str
-    source_language: str
-    target_language: str
+    stream: bool = True
 ```
 
 ## CORS Configuration
