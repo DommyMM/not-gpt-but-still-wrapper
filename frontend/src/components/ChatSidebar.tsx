@@ -58,10 +58,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                                 currentChatId === chat.id ? 'bg-white/10' : ''
                             }`}
                         >
-                            <div
-                                className="flex-1 truncate flex items-center gap-2"
-                                onClick={() => onLoadChat(chat.id)}
-                            >
+                            <div className="flex-1 truncate flex items-center gap-2">
                                 {chat.pinned && (
                                     <Pin className="w-3 h-3 text-cyan-400 flex-shrink-0" />
                                 )}
@@ -70,8 +67,7 @@ const ChatSidebar: React.FC<ChatSidebarProps> = ({
                                 </span>
                             </div>
 
-                            {/* Action buttons container with slide-in animation */}
-                            <div className="flex items-center gap-1 transform translate-x-full group-hover:translate-x-0 transition-transform duration-200 ease-out">
+                            <div className="hidden group-hover:flex items-center gap-1 transition-all duration-200 ease-out">
                                 {/* Pin button */}
                                 <button
                                     onClick={(e) => {

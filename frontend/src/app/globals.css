@@ -165,3 +165,9 @@ body {
   opacity: calc(var(--glow-opacity) * 1.5);
   transition: opacity 0.5s ease;
 }
+
+.chat-fade-mask {
+  mask-image: linear-gradient(to right, black 80%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, black 80%, transparent 100%);
+  transition: mask-image 0.2s, -webkit-mask-image 0.2s;
+}
