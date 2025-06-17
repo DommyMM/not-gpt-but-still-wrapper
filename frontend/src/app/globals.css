@@ -4,15 +4,15 @@
   --background: #ffffff;
   --foreground: #171717;
   
-  /* Gradient for glow effect - matching your purple/cyan theme */
+  /* Gradient for glow effect - matching your purple/cyan theme with enhanced brightness */
   --glow-gradient: conic-gradient(
     from 90deg at 50% 50%, 
-    rgba(168, 85, 247, 0.8),  /* purple-500 */
-    rgba(59, 130, 246, 0.8),  /* blue-500 */
-    rgba(6, 182, 212, 0.8),   /* cyan-500 */
-    rgba(34, 197, 94, 0.8),   /* green-500 */
-    rgba(236, 72, 153, 0.8),  /* pink-500 */
-    rgba(168, 85, 247, 0.8)   /* back to purple-500 */
+    rgba(168, 85, 247, 1),    /* purple-500 - full opacity */
+    rgba(59, 130, 246, 1),    /* blue-500 - full opacity */
+    rgba(6, 182, 212, 1),     /* cyan-500 - full opacity */
+    rgba(34, 197, 94, 1),     /* green-500 - full opacity */
+    rgba(236, 72, 153, 1),    /* pink-500 - full opacity */
+    rgba(168, 85, 247, 1)     /* back to purple-500 - full opacity */
   );
 }
 
@@ -123,7 +123,7 @@ body {
     );
   mask-composite: intersect;
   mask-clip: padding-box, border-box;
-  opacity: calc(var(--glow-opacity) * 0.8);
+  opacity: calc(var(--glow-opacity) * 1.2);
   transition: opacity 0.3s ease;
   z-index: 1;
 }
@@ -162,6 +162,6 @@ body {
     );
   mask-composite: intersect;
   mask-clip: padding-box, border-box;
-  opacity: var(--glow-opacity);
+  opacity: calc(var(--glow-opacity) * 1.5);
   transition: opacity 0.5s ease;
 }

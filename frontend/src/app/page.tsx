@@ -20,7 +20,7 @@ export default function Home() {
         const distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
         
         // Activation radius (adjust this to control when the glow appears)
-        const activationRadius = 300;
+        const activationRadius = 400;
         
         if (distance < activationRadius) {
           // Calculate angle for the glow effect
@@ -89,7 +89,7 @@ export default function Home() {
 
           {/* CTA Buttons */}
           <div className="animate-fade-in-up delay-300 flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-            <button className="group relative bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/25 min-w-[200px]">
+            <button className="group relative bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/25 min-w-[200px] select-none">
               <span className="relative z-10 flex items-center justify-center gap-3">
                 <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clipRule="evenodd" />
@@ -99,7 +99,7 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-r from-purple-700 to-cyan-700 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             </button>
             
-            <button className="group relative border-2 border-gray-400 text-gray-300 hover:text-white hover:border-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:bg-white/10 min-w-[200px]">
+            <button className="group relative border-2 border-gray-400 text-gray-300 hover:text-white hover:border-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:bg-white/10 min-w-[200px] select-none">
               <span className="flex items-center justify-center gap-3">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
@@ -111,7 +111,7 @@ export default function Home() {
 
           {/* Feature Cards with Glow Effect */}
           <div className="cards-container grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <div className="glow-card animate-fade-in-up delay-500 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden">
+            <div className="glow-card animate-fade-in-up delay-500 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden select-none">
               <div className="glow"></div>
               <div className="relative z-20">
                 <h3 className="text-xl font-semibold text-white mb-3 transition-colors duration-200">Voice Conversations</h3>
@@ -119,7 +119,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="glow-card animate-fade-in-up delay-700 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden">
+            <div className="glow-card animate-fade-in-up delay-700 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden select-none">
               <div className="glow"></div>
               <div className="relative z-20">
                 <h3 className="text-xl font-semibold text-white mb-3 transition-colors duration-200">Multiple Models</h3>
@@ -127,7 +127,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="glow-card animate-fade-in-up delay-900 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden">
+            <div className="glow-card animate-fade-in-up delay-900 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden select-none">
               <div className="glow"></div>
               <div className="relative z-20">
                 <h3 className="text-xl font-semibold text-white mb-3 transition-colors duration-200">Real-time Translation</h3>
