@@ -114,7 +114,12 @@ async def stream_chat_completion(request: ChatRequest):
         
         for chunk in stream:
             if chunk.choices[0].delta.content:
-                yield f"data: {chunk.choices[0].delta.content}\n\n"
+                # Proper SSE format
+                content = chunk.choices[0].delta.content.replace('\n', '\\n')
+                yield f"data: {content}\n\n"
+        
+        # Send end signal
+        yield "data: [DONE]\n\n"
     except Exception as e:
         yield f"data: Error: {str(e)}\n\n"
 
