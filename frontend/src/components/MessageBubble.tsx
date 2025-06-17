@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import { Copy, RefreshCw, Volume2, VolumeX, Clock, Zap, Hash } from 'lucide-react';
 
 interface Message {
   id: string;
@@ -104,39 +105,37 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
           <ReactMarkdown>{message.content}</ReactMarkdown>
         </div>
         
-        {/* Message Actions */}
+        {/* Message Actions Overlay */}
         {showActions && (
-          <div className="absolute top-2 right-2 flex items-center gap-2">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-2xl flex items-center justify-center gap-3">
             <button
               onClick={handleCopy}
-              className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-gray-300 hover:text-white transition-all"
+              className="p-2 bg-white/10 hover:bg-white/20 rounded-lg text-white transition-all"
               title="Copy message"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-              </svg>
+              <Copy className="w-5 h-5" />
             </button>
             
             {isAI && (
               <>
                 <button
                   onClick={() => setShowModelSelector(!showModelSelector)}
-                  className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-gray-300 hover:text-white transition-all"
+                  className="p-2 bg-white/10 hover:bg-white/20 rounded-lg text-white transition-all"
                   title="Try with different model"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                  </svg>
+                  <RefreshCw className="w-5 h-5" />
                 </button>
                 
                 <button
                   onClick={handleSpeak}
-                  className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg text-gray-300 hover:text-white transition-all"
+                  className="p-2 bg-white/10 hover:bg-white/20 rounded-lg text-white transition-all"
                   title={isSpeaking ? "Stop speaking" : "Speak message"}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isSpeaking ? "M21 12a9 9 0 11-18 0 9 9 0 0118 0z M10 15l-3-3m0 0l3-3m-3 3h12" : "M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15.536a5 5 0 001.414 1.414m2.828-9.9a9 9 0 012.728-2.728"} />
-                  </svg>
+                  {isSpeaking ? (
+                    <VolumeX className="w-5 h-5" />
+                  ) : (
+                    <Volume2 className="w-5 h-5" />
+                  )}
                 </button>
               </>
             )}
@@ -145,7 +144,7 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
 
         {/* Model Selector Dropdown */}
         {showModelSelector && (
-          <div className="absolute top-12 right-2 bg-black/90 backdrop-blur-lg rounded-lg shadow-lg border border-white/10 p-2 min-w-[200px]">
+          <div className="absolute top-12 right-2 bg-black/90 backdrop-blur-lg rounded-lg shadow-lg border border-white/10 p-2 min-w-[200px] z-10">
             <div className="text-xs text-gray-400 mb-2 px-2">Try with model:</div>
             {models.map((model) => (
               <button
@@ -183,16 +182,28 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
 
         {/* Metrics */}
         {isAI && message.model && (
-          <div className="mt-2 text-xs text-gray-400 flex items-center gap-2">
-            <span>{message.model}</span>
+          <div className="mt-2 text-xs text-gray-400 flex items-center gap-3">
+            <span className="flex items-center gap-1">
+              <RefreshCw className="w-3 h-3" />
+              {message.model}
+            </span>
             {message.tokensPerSecond && (
-              <span>• {message.tokensPerSecond.toFixed(1)} tok/s</span>
+              <span className="flex items-center gap-1">
+                <Zap className="w-3 h-3" />
+                {message.tokensPerSecond.toFixed(1)} tok/s
+              </span>
             )}
             {message.totalTokens && (
-              <span>• {message.totalTokens} tokens</span>
+              <span className="flex items-center gap-1">
+                <Hash className="w-3 h-3" />
+                {message.totalTokens} tokens
+              </span>
             )}
             {message.completionTime && (
-              <span>• {message.completionTime.toFixed(2)}s</span>
+              <span className="flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {message.completionTime.toFixed(2)}s
+              </span>
             )}
           </div>
         )}
