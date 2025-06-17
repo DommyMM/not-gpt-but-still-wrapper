@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Volume2, Copy, Languages, MoreHorizontal } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 
 interface Message {
   id: string;
@@ -10,6 +10,8 @@ interface Message {
   timestamp: Date;
   model?: string;
   tokensPerSecond?: number;
+  totalTokens?: number;
+  completionTime?: number;
 }
 
 interface MessageBubbleProps {
@@ -44,73 +46,30 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
     console.log('Translate:', message.content);
   };
 
+  const isAI = message.role === 'assistant';
+
   return (
-    <div className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-      <div 
-        className={`max-w-[80%] group relative ${
-          message.role === 'user' 
-            ? 'bg-gradient-to-r from-purple-600 to-cyan-600 text-white rounded-2xl rounded-tr-sm' 
-            : 'bg-white/10 backdrop-blur-lg text-white rounded-2xl rounded-tl-sm border border-white/20'
-        } px-4 py-3`}
-        onMouseEnter={() => setShowActions(true)}
-        onMouseLeave={() => setShowActions(false)}
-      >
-        {/* Message Content */}
-        <div className="whitespace-pre-wrap break-words">
-          {message.content}
+    <div className={`flex ${isAI ? 'justify-start' : 'justify-end'}`}>
+      <div className={`max-w-3xl rounded-2xl p-4 ${
+        isAI 
+          ? 'bg-white/10 backdrop-blur-lg' 
+          : 'bg-gradient-to-r from-purple-600 to-cyan-600'
+      }`}>
+        <div className="prose prose-invert max-w-none">
+          <ReactMarkdown>{message.content}</ReactMarkdown>
         </div>
-
-        {/* Message Metadata */}
-        <div className="flex items-center justify-between mt-2 text-xs opacity-70">
-          <span>
-            {new Date(message.timestamp).toLocaleTimeString([], { 
-              hour: '2-digit', 
-              minute: '2-digit' 
-            })}
-          </span>
-          
-          {message.model && message.tokensPerSecond && (
-            <span className="text-cyan-300">
-              {message.model} • {message.tokensPerSecond} tok/s
-            </span>
-          )}
-        </div>
-
-        {/* Action Buttons */}
-        {showActions && message.role === 'assistant' && (
-          <div className="absolute -right-2 top-0 transform translate-x-full flex flex-col gap-1 bg-black/80 backdrop-blur-lg rounded-lg p-1 border border-white/20">
-            <button
-              onClick={handleSpeak}
-              className={`p-2 rounded hover:bg-white/20 transition-colors ${
-                isSpeaking ? 'text-green-400' : 'text-gray-300'
-              }`}
-              title="Speak"
-            >
-              <Volume2 className="w-4 h-4" />
-            </button>
-            
-            <button
-              onClick={handleCopy}
-              className="p-2 rounded hover:bg-white/20 transition-colors text-gray-300"
-              title="Copy"
-            >
-              <Copy className="w-4 h-4" />
-            </button>
-            
-            <button
-              onClick={handleTranslate}
-              className="p-2 rounded hover:bg-white/20 transition-colors text-gray-300"
-              title="Translate"
-            >
-              <Languages className="w-4 h-4" />
-            </button>
-            
-            <button
-              className="p-2 rounded hover:bg-white/20 transition-colors text-gray-300"
-              title="More"
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </button>
+        {isAI && message.model && (
+          <div className="mt-2 text-xs text-gray-400 flex items-center gap-2">
+            <span>{message.model}</span>
+            {message.tokensPerSecond && (
+              <span>• {message.tokensPerSecond.toFixed(1)} tok/s</span>
+            )}
+            {message.totalTokens && (
+              <span>• {message.totalTokens} tokens</span>
+            )}
+            {message.completionTime && (
+              <span>• {message.completionTime.toFixed(2)}s</span>
+            )}
           </div>
         )}
       </div>

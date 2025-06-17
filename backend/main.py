@@ -152,7 +152,7 @@ async def stream_chat_completion(request: ChatRequest):
         tokens_per_second = total_tokens / duration if duration > 0 else 0
         
         # Send rate information at the end
-        yield f"data: [RATE] {round(tokens_per_second, 2)} tokens/sec\n\n"
+        yield f"data: [RATE] {round(tokens_per_second, 2)} {total_tokens} {round(duration, 2)}\n\n"
         yield "data: [DONE]\n\n"
     except Exception as e:
         yield f"data: Error: {str(e)}\n\n"
