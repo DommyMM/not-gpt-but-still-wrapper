@@ -1,7 +1,6 @@
 import React from 'react';
 import { Send } from 'lucide-react';
 import VoiceControls from './VoiceControls';
-import ModelSelector from './ModelSelector';
 
 interface ChatInputProps {
     inputValue: string;
@@ -49,20 +48,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
         <div className="flex items-center justify-between mt-2 text-xs text-gray-400">
             <span>Press Enter to send</span>
             <span>Speed: {modelSpeeds[selectedModel] || 2200} tokens/second</span>
-        </div>
-        <div className="flex items-center gap-4 mt-2">
-            <button
-            onClick={() => setIsStreaming(!isStreaming)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${
-                isStreaming
-                ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                : 'bg-white/10 text-white border border-white/20'
-            }`}
-            >
-            <div className="w-3 h-3 rounded-full bg-current animate-pulse"></div>
-            {isStreaming ? 'Streaming' : 'Standard'}
-            </button>
-            <ModelSelector selectedModel={selectedModel} onModelChange={() => {}} />
         </div>
         </div>
     </div>

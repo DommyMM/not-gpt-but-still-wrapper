@@ -5,6 +5,7 @@ import ReactMarkdown from 'react-markdown';
 import MessageActions from './MessageActions';
 import MessageMetrics from './MessageMetrics';
 import VersionSwitcher from './VersionSwitcher';
+import ThinkingSection from './ThinkingSection';
 
 interface Message {
   id: string;
@@ -26,7 +27,6 @@ interface MessageVersion {
   completionTime?: number;
 }
 
-
 interface MessageBubbleProps {
   message: {
     content: string;
@@ -43,13 +43,30 @@ interface MessageBubbleProps {
   onVersionChange?: (index: number) => void;
 }
 
+// Function to parse thinking content from message
+const parseThinkingContent = (content: string) => {
+  const thinkingRegex = /<think>([\s\S]*?)<\/think>/i;
+  const match = content.match(thinkingRegex);
+  
+  if (match) {
+    const thinkingContent = match[1].trim();
+    const mainContent = content.replace(thinkingRegex, '').trim();
+    return { thinkingContent, mainContent };
+  }
+  
+  return { thinkingContent: '', mainContent: content };
+};
+
 export default function MessageBubble({ message, onRetry, onVersionChange }: MessageBubbleProps) {
   const [showActions, setShowActions] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showModelSelector, setShowModelSelector] = useState(false);
 
-// isAI: This boolean is true if the message is from the assistant (AI), and false if from the user.
-// It is used to determine which actions/metrics to show and how to style the bubble.
+  // Parse thinking content
+  const { thinkingContent, mainContent } = parseThinkingContent(message.content);
+
+  // isAI: This boolean is true if the message is from the assistant (AI), and false if from the user.
+  // It is used to determine which actions/metrics to show and how to style the bubble.
   const isAI = message.role === 'assistant';
 
   const models = [
@@ -65,7 +82,8 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
         window.speechSynthesis.cancel();
         setIsSpeaking(false);
       } else {
-        const utterance = new SpeechSynthesisUtterance(message.content);
+        // Speak only the main content, not the thinking
+        const utterance = new SpeechSynthesisUtterance(mainContent);
         utterance.onstart = () => setIsSpeaking(true);
         utterance.onend = () => setIsSpeaking(false);
         utterance.onerror = () => setIsSpeaking(false);
@@ -75,6 +93,7 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
   };
 
   const handleCopy = () => {
+    // Copy the full content including thinking
     navigator.clipboard.writeText(message.content);
   };
 
@@ -107,8 +126,14 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
           ? 'bg-white/10 backdrop-blur-lg' 
           : 'bg-gradient-to-r from-purple-600 to-cyan-600'
       }`}>
+        {/* Thinking Section - only show for AI messages with thinking content */}
+        {isAI && thinkingContent && (
+          <ThinkingSection content={thinkingContent} />
+        )}
+
+        {/* Main Content */}
         <div className="prose prose-invert max-w-none">
-          <ReactMarkdown>{message.content}</ReactMarkdown>
+          <ReactMarkdown>{mainContent}</ReactMarkdown>
         </div>
         
         {/* Message Actions */}
