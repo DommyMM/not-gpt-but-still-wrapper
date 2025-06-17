@@ -50,19 +50,31 @@ export default function Home() {
 
           {/* Feature Cards */}
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <div className="animate-fade-in-up delay-500 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
-              <h3 className="text-xl font-semibold text-white mb-3">Voice Conversations</h3>
-              <p className="text-gray-300">Speak naturally and hear AI responses with speech-to-text and text-to-speech technology.</p>
+            <div className="group animate-fade-in-up delay-500 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 hover:bg-white/20 hover:border-purple-400/50 hover:shadow-2xl hover:shadow-purple-500/25 cursor-pointer relative overflow-hidden">
+              {/* Hover overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-2xl"></div>
+              <div className="relative z-10">
+                <h3 className="text-xl font-semibold text-white mb-3 group-hover:text-purple-300 transition-colors duration-200">Voice Conversations</h3>
+                <p className="text-gray-300 group-hover:text-gray-200 transition-colors duration-200">Speak naturally and hear AI responses with speech-to-text and text-to-speech technology.</p>
+              </div>
             </div>
 
-            <div className="animate-fade-in-up delay-700 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
-              <h3 className="text-xl font-semibold text-white mb-3">Multiple Models</h3>
-              <p className="text-gray-300">Compare different AI models and see how they respond to the same questions.</p>
+            <div className="group animate-fade-in-up delay-700 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 hover:bg-white/20 hover:border-purple-400/50 hover:shadow-2xl hover:shadow-purple-500/25 cursor-pointer relative overflow-hidden">
+              {/* Hover overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-2xl"></div>
+              <div className="relative z-10">
+                <h3 className="text-xl font-semibold text-white mb-3 group-hover:text-purple-300 transition-colors duration-200">Multiple Models</h3>
+                <p className="text-gray-300 group-hover:text-gray-200 transition-colors duration-200">Compare different AI models and see how they respond to the same questions.</p>
+              </div>
             </div>
 
-            <div className="animate-fade-in-up delay-900 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
-              <h3 className="text-xl font-semibold text-white mb-3">Real-time Translation</h3>
-              <p className="text-gray-300">Translate conversations across multiple languages to communicate globally.</p>
+            <div className="group animate-fade-in-up delay-900 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 hover:bg-white/20 hover:border-purple-400/50 hover:shadow-2xl hover:shadow-purple-500/25 cursor-pointer relative overflow-hidden">
+              {/* Hover overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-2xl"></div>
+              <div className="relative z-10">
+                <h3 className="text-xl font-semibold text-white mb-3 group-hover:text-purple-300 transition-colors duration-200">Real-time Translation</h3>
+                <p className="text-gray-300 group-hover:text-gray-200 transition-colors duration-200">Translate conversations across multiple languages to communicate globally.</p>
+              </div>
             </div>
           </div>
         </div>
