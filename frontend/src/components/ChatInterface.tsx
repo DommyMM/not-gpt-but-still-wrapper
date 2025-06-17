@@ -13,6 +13,8 @@ interface Message {
     timestamp: Date;
     model?: string;
     tokensPerSecond?: number;
+    totalTokens?: number;
+    completionTime?: number;
 }
 
 interface Chat {
@@ -217,9 +219,11 @@ export default function ChatInterface() {
                                 });
                                 break;
                             } else if (data.startsWith('[RATE]')) {
-                                // Update tokens per second
-                                const rate = parseFloat(data.split(' ')[1]);
-                                aiResponse.tokensPerSecond = rate;
+                                // Update tokens per second and other metrics
+                                const [_, rate, tokens, time] = data.split(' ');
+                                aiResponse.tokensPerSecond = parseFloat(rate);
+                                aiResponse.totalTokens = parseInt(tokens);
+                                aiResponse.completionTime = parseFloat(time);
                                 setMessages(prev => [...prev.slice(0, -1), aiResponse]);
                             } else {
                                 // Append content and handle newlines
@@ -241,7 +245,9 @@ export default function ChatInterface() {
                     role: 'assistant',
                     timestamp: new Date(),
                     model: selectedModel,
-                    tokensPerSecond: data.calculated_rate?.tokens_per_second || modelSpeeds[selectedModel]
+                    tokensPerSecond: data.calculated_rate?.tokens_per_second || modelSpeeds[selectedModel],
+                    totalTokens: data.usage?.total_tokens,
+                    completionTime: data.time_info?.completion_time
                 };
 
                 setMessages(prev => {

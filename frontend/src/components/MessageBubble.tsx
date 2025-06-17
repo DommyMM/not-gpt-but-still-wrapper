@@ -15,7 +15,15 @@ interface Message {
 }
 
 interface MessageBubbleProps {
-  message: Message;
+  message: {
+    content: string;
+    role: 'user' | 'assistant';
+    timestamp: Date;
+    model?: string;
+    tokensPerSecond?: number;
+    totalTokens?: number;
+    completionTime?: number;
+  };
 }
 
 export default function MessageBubble({ message }: MessageBubbleProps) {
