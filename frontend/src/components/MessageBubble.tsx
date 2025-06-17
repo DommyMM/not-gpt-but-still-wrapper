@@ -1,8 +1,7 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import { Copy, RefreshCw, Volume2, VolumeX, Clock, Zap, Hash } from 'lucide-react';
 import MessageActions from './MessageActions';
 import MessageMetrics from './MessageMetrics';
 import VersionSwitcher from './VersionSwitcher';
