@@ -1,4 +1,65 @@
+'use client';
+
+import { useEffect } from 'react';
+
 export default function Home() {
+  useEffect(() => {
+    const cards = document.querySelectorAll(".glow-card");
+    const cardsContainer = document.querySelector(".cards-container");
+    
+    const handleMouseMove = (e: MouseEvent) => {
+      cards.forEach((card) => {
+        const cardElement = card as HTMLElement;
+        const rect = cardElement.getBoundingClientRect();
+        
+        // Calculate distance from cursor to card center
+        const cardCenterX = rect.left + rect.width / 2;
+        const cardCenterY = rect.top + rect.height / 2;
+        const distanceX = e.clientX - cardCenterX;
+        const distanceY = e.clientY - cardCenterY;
+        const distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
+        
+        // Activation radius (adjust this to control when the glow appears)
+        const activationRadius = 300;
+        
+        if (distance < activationRadius) {
+          // Calculate angle for the glow effect
+          const mouseX = e.clientX - rect.left - rect.width / 2;
+          const mouseY = e.clientY - rect.top - rect.height / 2;
+          let angle = Math.atan2(mouseY, mouseX) * (180 / Math.PI);
+          angle = (angle + 360) % 360;
+          
+          // Calculate opacity based on distance (closer = brighter)
+          const opacity = Math.max(0, (activationRadius - distance) / activationRadius);
+          
+          cardElement.style.setProperty("--start", (angle + 60).toString());
+          cardElement.style.setProperty("--glow-opacity", opacity.toString());
+          cardElement.classList.add("glow-active");
+        } else {
+          cardElement.style.setProperty("--glow-opacity", "0");
+          cardElement.classList.remove("glow-active");
+        }
+      });
+    };
+
+    if (cardsContainer) {
+      cardsContainer.addEventListener("mousemove", handleMouseMove as EventListener);
+      cardsContainer.addEventListener("mouseleave", () => {
+        cards.forEach((card) => {
+          const cardElement = card as HTMLElement;
+          cardElement.style.setProperty("--glow-opacity", "0");
+          cardElement.classList.remove("glow-active");
+        });
+      });
+    }
+
+    return () => {
+      if (cardsContainer) {
+        cardsContainer.removeEventListener("mousemove", handleMouseMove as EventListener);
+      }
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       {/* Hero Section */}
@@ -48,32 +109,29 @@ export default function Home() {
             </button>
           </div>
 
-          {/* Feature Cards */}
-          <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <div className="group animate-fade-in-up delay-500 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 hover:bg-white/20 hover:border-purple-400/50 hover:shadow-2xl hover:shadow-purple-500/25 cursor-pointer relative overflow-hidden">
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-2xl"></div>
-              <div className="relative z-10">
-                <h3 className="text-xl font-semibold text-white mb-3 group-hover:text-purple-300 transition-colors duration-200">Voice Conversations</h3>
-                <p className="text-gray-300 group-hover:text-gray-200 transition-colors duration-200">Speak naturally and hear AI responses with speech-to-text and text-to-speech technology.</p>
+          {/* Feature Cards with Glow Effect */}
+          <div className="cards-container grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            <div className="glow-card animate-fade-in-up delay-500 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden">
+              <div className="glow"></div>
+              <div className="relative z-20">
+                <h3 className="text-xl font-semibold text-white mb-3 transition-colors duration-200">Voice Conversations</h3>
+                <p className="text-gray-300 transition-colors duration-200">Speak naturally and hear AI responses with speech-to-text and text-to-speech technology.</p>
               </div>
             </div>
 
-            <div className="group animate-fade-in-up delay-700 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 hover:bg-white/20 hover:border-purple-400/50 hover:shadow-2xl hover:shadow-purple-500/25 cursor-pointer relative overflow-hidden">
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-2xl"></div>
-              <div className="relative z-10">
-                <h3 className="text-xl font-semibold text-white mb-3 group-hover:text-purple-300 transition-colors duration-200">Multiple Models</h3>
-                <p className="text-gray-300 group-hover:text-gray-200 transition-colors duration-200">Compare different AI models and see how they respond to the same questions.</p>
+            <div className="glow-card animate-fade-in-up delay-700 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden">
+              <div className="glow"></div>
+              <div className="relative z-20">
+                <h3 className="text-xl font-semibold text-white mb-3 transition-colors duration-200">Multiple Models</h3>
+                <p className="text-gray-300 transition-colors duration-200">Compare different AI models and see how they respond to the same questions.</p>
               </div>
             </div>
 
-            <div className="group animate-fade-in-up delay-900 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 hover:bg-white/20 hover:border-purple-400/50 hover:shadow-2xl hover:shadow-purple-500/25 cursor-pointer relative overflow-hidden">
-              {/* Hover overlay */}
-              <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-cyan-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200 rounded-2xl"></div>
-              <div className="relative z-10">
-                <h3 className="text-xl font-semibold text-white mb-3 group-hover:text-purple-300 transition-colors duration-200">Real-time Translation</h3>
-                <p className="text-gray-300 group-hover:text-gray-200 transition-colors duration-200">Translate conversations across multiple languages to communicate globally.</p>
+            <div className="glow-card animate-fade-in-up delay-900 bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 transition-all duration-200 cursor-pointer relative overflow-hidden">
+              <div className="glow"></div>
+              <div className="relative z-20">
+                <h3 className="text-xl font-semibold text-white mb-3 transition-colors duration-200">Real-time Translation</h3>
+                <p className="text-gray-300 transition-colors duration-200">Translate conversations across multiple languages to communicate globally.</p>
               </div>
             </div>
           </div>

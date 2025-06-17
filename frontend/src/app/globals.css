@@ -3,6 +3,17 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  
+  /* Gradient for glow effect - matching your purple/cyan theme */
+  --glow-gradient: conic-gradient(
+    from 90deg at 50% 50%, 
+    rgba(168, 85, 247, 0.8),  /* purple-500 */
+    rgba(59, 130, 246, 0.8),  /* blue-500 */
+    rgba(6, 182, 212, 0.8),   /* cyan-500 */
+    rgba(34, 197, 94, 0.8),   /* green-500 */
+    rgba(236, 72, 153, 0.8),  /* pink-500 */
+    rgba(168, 85, 247, 0.8)   /* back to purple-500 */
+  );
 }
 
 @theme inline {
@@ -81,4 +92,76 @@ body {
 
 .delay-1000 {
   animation-delay: 1s;
+}
+
+/* Gradient Glow Effect Styles */
+.glow-card {
+  --start: 0;
+  --glow-opacity: 0;
+  position: relative;
+}
+
+.glow-card::before {
+  position: absolute;
+  content: "";
+  width: 100%;
+  height: 100%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 1rem; /* rounded-2xl equivalent */
+  border: 2px solid transparent;
+  background: var(--glow-gradient);
+  background-attachment: fixed;
+  mask: 
+    linear-gradient(transparent, transparent), 
+    conic-gradient(
+      from calc((var(--start) - 20) * 1deg), 
+      rgba(255, 255, 255, 0.1) 0deg, 
+      white, 
+      rgba(255, 255, 255, 0) 100deg
+    );
+  mask-composite: intersect;
+  mask-clip: padding-box, border-box;
+  opacity: calc(var(--glow-opacity) * 0.8);
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+
+.glow {
+  pointer-events: none;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  filter: blur(20px);
+  z-index: 2;
+}
+
+.glow::before {
+  position: absolute;
+  content: "";
+  width: 96%;
+  height: 96%;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 1rem;
+  border: 15px solid transparent;
+  background: var(--glow-gradient);
+  background-attachment: fixed;
+  mask: 
+    linear-gradient(transparent, transparent), 
+    conic-gradient(
+      from calc((var(--start) - 20) * 1deg), 
+      rgba(0, 0, 0, 1) 0deg, 
+      rgba(255, 255, 255, 1), 
+      rgba(0, 0, 0, 0) 100deg
+    );
+  mask-composite: intersect;
+  mask-clip: padding-box, border-box;
+  opacity: var(--glow-opacity);
+  transition: opacity 0.5s ease;
 }
