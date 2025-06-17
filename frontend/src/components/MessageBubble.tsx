@@ -1,8 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Copy, RefreshCw, Volume2, VolumeX, Clock, Zap, Hash } from 'lucide-react';
+import MessageActions from './MessageActions';
+import MessageMetrics from './MessageMetrics';
+import VersionSwitcher from './VersionSwitcher';
 
 interface Message {
   id: string;
@@ -24,6 +27,7 @@ interface MessageVersion {
   completionTime?: number;
 }
 
+
 interface MessageBubbleProps {
   message: {
     content: string;
@@ -44,6 +48,10 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
   const [showActions, setShowActions] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showModelSelector, setShowModelSelector] = useState(false);
+
+// isAI: This boolean is true if the message is from the assistant (AI), and false if from the user.
+// It is used to determine which actions/metrics to show and how to style the bubble.
+  const isAI = message.role === 'assistant';
 
   const models = [
     'llama3.1-8b',
@@ -84,7 +92,6 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
     }
   };
 
-  const isAI = message.role === 'assistant';
   const hasVersions = message.versions && message.versions.length > 1;
 
   return (
@@ -107,104 +114,35 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
         
         {/* Message Actions */}
         {showActions && (
-            <div className="absolute top-2 right-2 flex items-center gap-2 bg-purple-950/80 rounded-xl px-2 py-1 z-10">
-                <button
-                    onClick={handleCopy}
-                    className="p-2 rounded-lg text-white transition-all hover:bg-purple-800/60 hover:bg-gradient-to-r hover:from-purple-700/60 hover:to-cyan-700/40"
-                    title="Copy message"
-                >
-                    <Copy className="w-5 h-5" />
-                </button>
-                {isAI && (
-                    <>
-                        <button
-                            onClick={() => setShowModelSelector(!showModelSelector)}
-                            className="p-2 rounded-lg text-white transition-all hover:bg-purple-800/60 hover:bg-gradient-to-r hover:from-purple-700/60 hover:to-cyan-700/40"
-                            title="Try with different model"
-                        >
-                            <RefreshCw className="w-5 h-5" />
-                        </button>
-                        <button
-                            onClick={handleSpeak}
-                            className="p-2 rounded-lg text-white transition-all hover:bg-purple-800/60 hover:bg-gradient-to-r hover:from-purple-700/60 hover:to-cyan-700/40"
-                            title={isSpeaking ? "Stop speaking" : "Speak message"}
-                        >
-                            {isSpeaking ? (
-                                <VolumeX className="w-5 h-5" />
-                            ) : (
-                                <Volume2 className="w-5 h-5" />
-                            )}
-                        </button>
-                    </>
-                )}
-            </div>
-        )}
-
-        {/* Model Selector Dropdown */}
-        {showModelSelector && (
-          <div className="absolute top-12 right-2 bg-black/90 backdrop-blur-lg rounded-lg shadow-lg border border-white/10 p-2 min-w-[200px] z-10">
-            <div className="text-xs text-gray-400 mb-2 px-2">Try with model:</div>
-            {models.map((model) => (
-              <button
-                key={model}
-                onClick={() => handleRetry(model)}
-                className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:text-white hover:bg-white/10 rounded-md transition-all"
-              >
-                {model}
-              </button>
-            ))}
+          <div className="absolute top-2 right-2 flex items-center gap-2 bg-purple-950/80 rounded-xl px-2 py-1 z-10">
+            <MessageActions
+              isAI={isAI}
+              isSpeaking={isSpeaking}
+              onCopy={handleCopy}
+              onRetry={() => setShowModelSelector(!showModelSelector)}
+              onSpeak={handleSpeak}
+              showModelSelector={showModelSelector}
+              setShowModelSelector={setShowModelSelector}
+              models={models}
+              handleRetry={handleRetry}
+            />
           </div>
         )}
 
         {/* Version Switcher */}
-        {hasVersions && message.versions && (
-          <div className="mt-2 flex items-center gap-2">
-            <div className="text-xs text-gray-400">Version:</div>
-            <div className="flex gap-1">
-              {message.versions.map((version, index) => (
-                <button
-                  key={index}
-                  onClick={() => handleVersionChange(index)}
-                  className={`px-2 py-1 text-xs rounded-md transition-all ${
-                    index === message.currentVersionIndex
-                      ? 'bg-white/20 text-white'
-                      : 'bg-white/10 text-gray-400 hover:bg-white/20 hover:text-white'
-                  }`}
-                >
-                  {version.model}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        <VersionSwitcher
+          versions={message.versions || []}
+          currentVersionIndex={message.currentVersionIndex || 0}
+          onVersionChange={handleVersionChange}
+        />
 
         {/* Metrics */}
-        {isAI && message.model && (
-          <div className="mt-2 text-xs text-gray-400 flex items-center gap-3">
-            <span className="flex items-center gap-1">
-              <RefreshCw className="w-3 h-3" />
-              {message.model}
-            </span>
-            {message.tokensPerSecond && (
-              <span className="flex items-center gap-1">
-                <Zap className="w-3 h-3" />
-                {message.tokensPerSecond.toFixed(1)} tok/s
-              </span>
-            )}
-            {message.totalTokens && (
-              <span className="flex items-center gap-1">
-                <Hash className="w-3 h-3" />
-                {message.totalTokens} tokens
-              </span>
-            )}
-            {message.completionTime && (
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {message.completionTime.toFixed(2)}s
-              </span>
-            )}
-          </div>
-        )}
+        <MessageMetrics
+          model={message.model}
+          tokensPerSecond={message.tokensPerSecond}
+          totalTokens={message.totalTokens}
+          completionTime={message.completionTime}
+        />
       </div>
     </div>
   );
