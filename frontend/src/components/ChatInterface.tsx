@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Mic, Send, MessageCircle, Settings, Plus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Mic, Send, Plus } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import ModelSelector from './ModelSelector';
 import VoiceControls from './VoiceControls';
@@ -15,27 +15,118 @@ interface Message {
     tokensPerSecond?: number;
 }
 
+interface Chat {
+    id: string;
+    messages: Message[];
+    model: string;
+    createdAt: string;
+    updatedAt: string;
+}
+
+const modelSpeeds: Record<string, number> = {
+    'llama3.1-8b': 2200,
+    'llama-3.3-70b': 2100,
+    'qwen-3-32b': 2100,
+    'llama-4-scout-17b-16e-instruct': 2600,
+};
+
 export default function ChatInterface() {
     const [messages, setMessages] = useState<Message[]>([]);
     const [inputValue, setInputValue] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [selectedModel, setSelectedModel] = useState('llama3.1-8b');
+    const [chats, setChats] = useState<Chat[]>([]);
+    const [currentChatId, setCurrentChatId] = useState<string | null>(null);
 
     const suggestedPrompts = [
-        "How does AI work?",
-        "Are black holes real?",
-        "How many Rs are in the word 'Strawberry'?",
-        "What is the meaning of life?"
+        "Tell me a fun fact about space!",
+        "What's the coolest animal and why?",
+        "How do computers learn?",
+        "Can you write a short story about a robot?",
+        "What's the most interesting thing about AI?"
     ];
+
+    // Load chats on component mount
+    useEffect(() => {
+        loadChats();
+    }, []);
+
+    const loadChats = async () => {
+        try {
+            const response = await fetch('/api/chats');
+            const data = await response.json();
+            setChats(data.chats);
+        } catch (error) {
+            console.error('Error loading chats:', error);
+        }
+    };
+
+    const createNewChat = async () => {
+        setMessages([]);
+        setCurrentChatId(null);
+    };
+
+    const loadChat = async (chatId: string) => {
+        try {
+            const response = await fetch(`/api/chats/${chatId}`);
+            const chat = await response.json();
+            console.log('Loaded chat:', chat);
+            setMessages(chat.messages);
+            setSelectedModel(chat.model);
+            setCurrentChatId(chatId);
+        } catch (error) {
+            console.error('Error loading chat:', error);
+        }
+    };
+
+    const saveChat = async () => {
+        try {
+            const chatData = {
+                messages,
+                model: selectedModel
+            };
+
+            if (currentChatId) {
+                await fetch(`/api/chats/${currentChatId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(chatData)
+                });
+            } else {
+                const response = await fetch('/api/chats', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(chatData)
+                });
+                const newChat = await response.json();
+                setCurrentChatId(newChat.id);
+                await loadChats();
+            }
+        } catch (error) {
+            console.error('Error saving chat:', error);
+        }
+    };
+
+    const deleteChat = async (chatId: string) => {
+        try {
+            await fetch(`/api/chats/${chatId}`, { method: 'DELETE' });
+            if (currentChatId === chatId) {
+                createNewChat();
+            }
+            await loadChats();
+        } catch (error) {
+            console.error('Error deleting chat:', error);
+        }
+    };
 
     const handleSendMessage = async () => {
         if (!inputValue.trim() || isLoading) return;
 
         const userMessage: Message = {
-        id: Date.now().toString(),
-        content: inputValue,
-        role: 'user',
-        timestamp: new Date()
+            id: Date.now().toString(),
+            content: inputValue,
+            role: 'user',
+            timestamp: new Date()
         };
 
         setMessages(prev => [...prev, userMessage]);
@@ -44,16 +135,17 @@ export default function ChatInterface() {
 
         // TODO: Implement actual API call
         setTimeout(() => {
-        const aiResponse: Message = {
-            id: (Date.now() + 1).toString(),
-            content: "I'm a demo response! The actual AI integration will be implemented next.",
-            role: 'assistant',
-            timestamp: new Date(),
-            model: selectedModel,
-            tokensPerSecond: 2200
-        };
-        setMessages(prev => [...prev, aiResponse]);
-        setIsLoading(false);
+            const aiResponse: Message = {
+                id: (Date.now() + 1).toString(),
+                content: "I'm a demo response! The actual AI integration will be implemented next.",
+                role: 'assistant',
+                timestamp: new Date(),
+                model: selectedModel,
+                tokensPerSecond: 2200
+            };
+            setMessages(prev => [...prev, aiResponse]);
+            setIsLoading(false);
+            saveChat();
         }, 1000);
     };
 
@@ -63,141 +155,141 @@ export default function ChatInterface() {
 
     return (
         <div className="flex h-full">
-        {/* Sidebar */}
-        <div className="w-64 bg-black/20 backdrop-blur-lg border-r border-white/10 flex flex-col">
-            {/* New Chat Button */}
-            <div className="p-4">
-            <button className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-lg flex items-center justify-center gap-2">
-                <Plus className="w-4 h-4" />
-                New Chat
-            </button>
-            </div>
-
-            {/* Chat History */}
-            <div className="flex-1 px-4">
-            <div className="text-gray-400 text-sm mb-2">Today</div>
-            <div className="space-y-2">
-                <div className="text-gray-300 text-sm p-2 rounded hover:bg-white/10 cursor-pointer truncate">
-                Previous conversation...
+            {/* Sidebar */}
+            <div className="w-64 bg-black/20 backdrop-blur-lg border-r border-white/10 flex flex-col">
+                {/* New Chat Button */}
+                <div className="p-4">
+                    <button 
+                        onClick={createNewChat}
+                        className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 hover:scale-105 hover:shadow-lg flex items-center justify-center gap-2"
+                    >
+                        <Plus className="w-4 h-4" />
+                        New Chat
+                    </button>
                 </div>
-            </div>
-            </div>
 
-            {/* Settings */}
-            <div className="p-4 border-t border-white/10">
-            <button className="w-full text-gray-400 hover:text-white transition-colors flex items-center gap-2 p-2">
-                <Settings className="w-4 h-4" />
-                Settings
-            </button>
-            </div>
-        </div>
-
-        {/* Main Chat Area */}
-        <div className="flex-1 flex flex-col">
-            {/* Header */}
-            <div className="bg-black/20 backdrop-blur-lg border-b border-white/10 p-4 flex items-center justify-between">
-            <h1 className="text-white font-semibold">AI Voice Chat</h1>
-            <ModelSelector 
-                selectedModel={selectedModel}
-                onModelChange={setSelectedModel}
-            />
-            </div>
-
-            {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-6">
-            {messages.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center">
-                <div className="mb-8">
-                    <h2 className="text-3xl font-bold text-white mb-4">
-                    How can I help you today?
-                    </h2>
-                    
-                    {/* Action Buttons */}
-                    <div className="flex gap-4 justify-center mb-8">
-                    <button className="flex items-center gap-2 bg-white/10 backdrop-blur-lg text-white px-4 py-2 rounded-lg hover:bg-white/20 transition-all">
-                        <MessageCircle className="w-4 h-4" />
-                        Create
-                    </button>
-                    <button className="flex items-center gap-2 bg-white/10 backdrop-blur-lg text-white px-4 py-2 rounded-lg hover:bg-white/20 transition-all">
-                        <Settings className="w-4 h-4" />
-                        Explore
-                    </button>
-                    <button className="flex items-center gap-2 bg-white/10 backdrop-blur-lg text-white px-4 py-2 rounded-lg hover:bg-white/20 transition-all">
-                        <Mic className="w-4 h-4" />
-                        Code
-                    </button>
-                    </div>
-
-                    {/* Suggested Prompts */}
-                    <div className="space-y-3 max-w-md">
-                    {suggestedPrompts.map((prompt, index) => (
-                        <button
-                        key={index}
-                        onClick={() => handlePromptClick(prompt)}
-                        className="block w-full text-left p-3 bg-white/5 backdrop-blur-lg rounded-lg hover:bg-white/10 transition-all text-gray-300 hover:text-white border border-white/10"
-                        >
-                        {prompt}
-                        </button>
-                    ))}
+                {/* Chat History */}
+                <div className="flex-1 px-4 overflow-y-auto">
+                    <div className="text-gray-400 text-sm mb-2">Previous Chats</div>
+                    <div className="space-y-2">
+                        {chats.map((chat) => (
+                            <div 
+                                key={chat.id}
+                                className={`text-gray-300 text-sm p-2 rounded hover:bg-white/10 cursor-pointer truncate flex items-center justify-between group ${
+                                    currentChatId === chat.id ? 'bg-white/10' : ''
+                                }`}
+                            >
+                                <div 
+                                    className="flex-1 truncate"
+                                    onClick={() => loadChat(chat.id)}
+                                >
+                                    {chat.messages[0]?.content || 'New Chat'}
+                                </div>
+                                <button
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        deleteChat(chat.id);
+                                    }}
+                                    className="ml-2 w-7 h-7 flex items-center justify-center bg-red-500 hover:bg-red-600 rounded-md text-white text-lg transition-all opacity-0 group-hover:opacity-100"
+                                >
+                                    ×
+                                </button>
+                            </div>
+                        ))}
                     </div>
                 </div>
-                </div>
-            ) : (
-                <div className="space-y-6 max-w-4xl mx-auto">
-                {messages.map((message) => (
-                    <MessageBubble 
-                    key={message.id} 
-                    message={message}
+            </div>
+
+            {/* Main Chat Area */}
+            <div className="flex-1 flex flex-col">
+                {/* Header */}
+                <div className="bg-black/20 backdrop-blur-lg border-b border-white/10 p-4 flex items-center justify-between">
+                    <h1 className="text-white font-semibold">AI Chat Demo</h1>
+                    <ModelSelector 
+                        selectedModel={selectedModel}
+                        onModelChange={setSelectedModel}
                     />
-                ))}
-                {isLoading && (
-                    <div className="flex justify-start">
-                    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-4 max-w-xs">
-                        <div className="flex items-center space-x-2">
-                        <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
-                        <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse delay-100"></div>
-                        <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse delay-200"></div>
+                </div>
+
+                {/* Messages Area */}
+                <div className="flex-1 overflow-y-auto p-6">
+                    {messages.length === 0 ? (
+                        <div className="h-full flex flex-col items-center justify-center text-center">
+                            <div className="mb-8">
+                                <h2 className="text-3xl font-bold text-white mb-4">
+                                    Ask me anything!
+                                </h2>
+                                
+                                {/* Suggested Prompts */}
+                                <div className="space-y-3 max-w-md">
+                                    {suggestedPrompts.map((prompt, index) => (
+                                        <button
+                                            key={index}
+                                            onClick={() => handlePromptClick(prompt)}
+                                            className="block w-full text-left p-3 bg-white/5 backdrop-blur-lg rounded-lg hover:bg-white/10 transition-all text-gray-300 hover:text-white border border-white/10"
+                                        >
+                                            {prompt}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="space-y-6 max-w-4xl mx-auto">
+                            {messages.map((message) => (
+                                <MessageBubble 
+                                    key={message.id} 
+                                    message={message}
+                                />
+                            ))}
+                            {isLoading && (
+                                <div className="flex justify-start">
+                                    <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-4 max-w-xs">
+                                        <div className="flex items-center space-x-2">
+                                            <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></div>
+                                            <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse delay-100"></div>
+                                            <div className="w-2 h-2 bg-purple-400 rounded-full animate-pulse delay-200"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* Input Area */}
+                <div className="bg-black/20 backdrop-blur-lg border-t border-white/10 p-4">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="relative flex items-center gap-2">
+                            <VoiceControls onVoiceInput={setInputValue} />
+                            
+                            <div className="flex-1 relative">
+                                <input
+                                    type="text"
+                                    value={inputValue}
+                                    onChange={(e) => setInputValue(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                                    placeholder="Type your question here..."
+                                    className="w-full bg-white/10 backdrop-blur-lg text-white placeholder-gray-400 px-4 py-3 pr-12 rounded-xl border border-white/20 focus:border-purple-500 focus:outline-none transition-all"
+                                />
+                                
+                                <button
+                                    onClick={handleSendMessage}
+                                    disabled={!inputValue.trim() || isLoading}
+                                    className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-gradient-to-r from-purple-600 to-cyan-600 text-white p-2 rounded-lg hover:scale-105 transition-all disabled:opacity-50 disabled:hover:scale-100"
+                                >
+                                    <Send className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div className="flex items-center justify-between mt-2 text-xs text-gray-400">
+                            <span>Press Enter to send</span>
+                            <span>Speed: {modelSpeeds[selectedModel] || 2200} tokens/second</span>
                         </div>
                     </div>
-                    </div>
-                )}
-                </div>
-            )}
-            </div>
-
-            {/* Input Area */}
-            <div className="bg-black/20 backdrop-blur-lg border-t border-white/10 p-4">
-            <div className="max-w-4xl mx-auto">
-                <div className="relative flex items-center gap-2">
-                <VoiceControls onVoiceInput={setInputValue} />
-                
-                <div className="flex-1 relative">
-                    <input
-                    type="text"
-                    value={inputValue}
-                    onChange={(e) => setInputValue(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                    placeholder="Type your message here..."
-                    className="w-full bg-white/10 backdrop-blur-lg text-white placeholder-gray-400 px-4 py-3 pr-12 rounded-xl border border-white/20 focus:border-purple-500 focus:outline-none transition-all"
-                    />
-                    
-                    <button
-                    onClick={handleSendMessage}
-                    disabled={!inputValue.trim() || isLoading}
-                    className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-gradient-to-r from-purple-600 to-cyan-600 text-white p-2 rounded-lg hover:scale-105 transition-all disabled:opacity-50 disabled:hover:scale-100"
-                    >
-                    <Send className="w-4 h-4" />
-                    </button>
-                </div>
-                </div>
-                
-                <div className="flex items-center justify-between mt-2 text-xs text-gray-400">
-                <span>Press Enter to send</span>
-                <span>Selected: {selectedModel}</span>
                 </div>
             </div>
-            </div>
-        </div>
         </div>
     );
 }

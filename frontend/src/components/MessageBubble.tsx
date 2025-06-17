@@ -63,7 +63,7 @@ export default function MessageBubble({ message }: MessageBubbleProps) {
         {/* Message Metadata */}
         <div className="flex items-center justify-between mt-2 text-xs opacity-70">
           <span>
-            {message.timestamp.toLocaleTimeString([], { 
+            {new Date(message.timestamp).toLocaleTimeString([], { 
               hour: '2-digit', 
               minute: '2-digit' 
             })}
