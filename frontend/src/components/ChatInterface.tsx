@@ -160,19 +160,38 @@ export default function ChatInterface() {
         setInputValue('');
         setIsLoading(true);
 
-        // TODO: Implement actual API call
-        setTimeout(() => {
+        try {
+            const response = await fetch('http://localhost:8000/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    messages: [...messages, userMessage].map(msg => ({
+                        role: msg.role,
+                        content: msg.content
+                    })),
+                    model: selectedModel,
+                    stream: false
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
             const aiResponse: Message = {
                 id: (Date.now() + 1).toString(),
-                content: "I'm a demo response! The actual AI integration will be implemented next.",
+                content: data.choices[0].message.content,
                 role: 'assistant',
                 timestamp: new Date(),
                 model: selectedModel,
-                tokensPerSecond: modelSpeeds[selectedModel] || 2200
+                tokensPerSecond: data.calculated_rate?.tokens_per_second || modelSpeeds[selectedModel]
             };
+
             setMessages(prev => {
                 const updated = [...prev, aiResponse];
-                // Only save here if it's a new chat (no currentChatId)
                 if (!currentChatId) {
                     saveChat(updated);
                 } else {
@@ -180,8 +199,20 @@ export default function ChatInterface() {
                 }
                 return updated;
             });
+        } catch (error) {
+            console.error('Error sending message:', error);
+            // Add error message to chat
+            const errorMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                content: "Sorry, I encountered an error. Please try again.",
+                role: 'assistant',
+                timestamp: new Date(),
+                model: selectedModel
+            };
+            setMessages(prev => [...prev, errorMessage]);
+        } finally {
             setIsLoading(false);
-        }, 1000);
+        }
     };
 
     const handlePromptClick = (prompt: string) => {
