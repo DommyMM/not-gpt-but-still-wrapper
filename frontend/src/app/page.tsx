@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { Mic, MessageCircle } from 'lucide-react';
 
 export default function Home() {
+  const router = useRouter();
+
   useEffect(() => {
     const cards = document.querySelectorAll(".glow-card");
     const cardsContainer = document.querySelector(".cards-container");
@@ -61,6 +64,14 @@ export default function Home() {
     };
   }, []);
 
+  const handleVoiceChat = () => {
+    router.push('/chat?mode=voice');
+  };
+
+  const handleTextChat = () => {
+    router.push('/chat?mode=text');
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
       {/* Hero Section */}
@@ -90,7 +101,10 @@ export default function Home() {
 
           {/* CTA Buttons */}
           <div className="animate-fade-in-up delay-300 flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
-            <button className="group relative bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/25 min-w-[200px] select-none">
+            <button 
+              onClick={handleVoiceChat}
+              className="group relative bg-gradient-to-r from-purple-600 to-cyan-600 text-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-purple-500/25 min-w-[200px] select-none"
+            >
               <span className="relative z-10 flex items-center justify-center gap-3">
                 <Mic className="w-5 h-5" />
                 Start Voice Chat
@@ -98,7 +112,10 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-r from-purple-700 to-cyan-700 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             </button>
             
-            <button className="group relative border-2 border-gray-400 text-gray-300 hover:text-white hover:border-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:bg-white/10 min-w-[200px] select-none">
+            <button 
+              onClick={handleTextChat}
+              className="group relative border-2 border-gray-400 text-gray-300 hover:text-white hover:border-white font-semibold py-4 px-8 rounded-full text-lg transition-all duration-300 hover:scale-105 hover:bg-white/10 min-w-[200px] select-none"
+            >
               <span className="flex items-center justify-center gap-3">
                 <MessageCircle className="w-5 h-5" />
                 Start Text Chat
