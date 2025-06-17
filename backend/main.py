@@ -105,10 +105,25 @@ async def chat_completion(request: ChatRequest):
                 media_type="text/event-stream"
             )
         else:
-            return client.chat.completions.create(
+            response = client.chat.completions.create(
                 messages=request.messages,
                 model=request.model
             )
+            
+            # Calculate tokens per second
+            completion_time = response.time_info.completion_time
+            completion_tokens = response.usage.completion_tokens
+            tokens_per_second = completion_tokens / completion_time if completion_time > 0 else 0
+            
+            # Add our calculated rate to the response
+            response_dict = response.model_dump()
+            response_dict["calculated_rate"] = {
+                "tokens_per_second": round(tokens_per_second, 2),
+                "completion_time": completion_time,
+                "completion_tokens": completion_tokens
+            }
+            
+            return response_dict
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -121,11 +136,23 @@ async def stream_chat_completion(request: ChatRequest):
             stream=True
         )
         
+        start_time = datetime.now()
+        total_tokens = 0
+        
         for chunk in stream:
             if chunk.choices[0].delta.content:
                 content = chunk.choices[0].delta.content.replace('\n', '\\n')
+                # Rough token count for streaming (words + 1 for safety)
+                total_tokens += len(content.split()) + 1
                 yield f"data: {content}\n\n"
         
+        # Calculate final rate for streaming
+        end_time = datetime.now()
+        duration = (end_time - start_time).total_seconds()
+        tokens_per_second = total_tokens / duration if duration > 0 else 0
+        
+        # Send rate information at the end
+        yield f"data: [RATE] {round(tokens_per_second, 2)} tokens/sec\n\n"
         yield "data: [DONE]\n\n"
     except Exception as e:
         yield f"data: Error: {str(e)}\n\n"
