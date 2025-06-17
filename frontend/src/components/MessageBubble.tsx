@@ -105,41 +105,39 @@ export default function MessageBubble({ message, onRetry, onVersionChange }: Mes
           <ReactMarkdown>{message.content}</ReactMarkdown>
         </div>
         
-        {/* Message Actions Overlay */}
+        {/* Message Actions */}
         {showActions && (
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm rounded-2xl flex items-center justify-center gap-3">
-            <button
-              onClick={handleCopy}
-              className="p-2 bg-white/10 hover:bg-white/20 rounded-lg text-white transition-all"
-              title="Copy message"
-            >
-              <Copy className="w-5 h-5" />
-            </button>
-            
-            {isAI && (
-              <>
+            <div className="absolute top-2 right-2 flex items-center gap-2 bg-purple-950/80 rounded-xl px-2 py-1 z-10">
                 <button
-                  onClick={() => setShowModelSelector(!showModelSelector)}
-                  className="p-2 bg-white/10 hover:bg-white/20 rounded-lg text-white transition-all"
-                  title="Try with different model"
+                    onClick={handleCopy}
+                    className="p-2 rounded-lg text-white transition-all hover:bg-purple-800/60 hover:bg-gradient-to-r hover:from-purple-700/60 hover:to-cyan-700/40"
+                    title="Copy message"
                 >
-                  <RefreshCw className="w-5 h-5" />
+                    <Copy className="w-5 h-5" />
                 </button>
-                
-                <button
-                  onClick={handleSpeak}
-                  className="p-2 bg-white/10 hover:bg-white/20 rounded-lg text-white transition-all"
-                  title={isSpeaking ? "Stop speaking" : "Speak message"}
-                >
-                  {isSpeaking ? (
-                    <VolumeX className="w-5 h-5" />
-                  ) : (
-                    <Volume2 className="w-5 h-5" />
-                  )}
-                </button>
-              </>
-            )}
-          </div>
+                {isAI && (
+                    <>
+                        <button
+                            onClick={() => setShowModelSelector(!showModelSelector)}
+                            className="p-2 rounded-lg text-white transition-all hover:bg-purple-800/60 hover:bg-gradient-to-r hover:from-purple-700/60 hover:to-cyan-700/40"
+                            title="Try with different model"
+                        >
+                            <RefreshCw className="w-5 h-5" />
+                        </button>
+                        <button
+                            onClick={handleSpeak}
+                            className="p-2 rounded-lg text-white transition-all hover:bg-purple-800/60 hover:bg-gradient-to-r hover:from-purple-700/60 hover:to-cyan-700/40"
+                            title={isSpeaking ? "Stop speaking" : "Speak message"}
+                        >
+                            {isSpeaking ? (
+                                <VolumeX className="w-5 h-5" />
+                            ) : (
+                                <Volume2 className="w-5 h-5" />
+                            )}
+                        </button>
+                    </>
+                )}
+            </div>
         )}
 
         {/* Model Selector Dropdown */}
