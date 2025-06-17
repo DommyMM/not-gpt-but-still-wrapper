@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from typing import List, Dict
+from typing import List, Dict, Optional
 from cerebras.cloud.sdk import Cerebras
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
@@ -74,14 +74,25 @@ def check_rate_limit(model: str) -> bool:
     request_counts[model]["count"] += 1
     return True
 
+class TranslationRequest(BaseModel):
+    targetLanguage: str
+    sourceLanguage: Optional[str] = None
+
 class ChatRequest(BaseModel):
     messages: List[Dict[str, str]]
     model: str
     stream: bool = True
+    translation: Optional[TranslationRequest] = None
+
+def create_translation_prompt(text: str, target_language: str, source_language: Optional[str] = None) -> str:
+    """Create a prompt for translation."""
+    if source_language:
+        return f"Translate the following text from {source_language} to {target_language} as accurately and natively as possible. Maintain the original tone and context:\n\n{text}"
+    return f"Translate the following text to {target_language} as accurately and natively as possible. Maintain the original tone and context:\n\n{text}"
 
 @app.post("/api/chat")
 async def chat_completion(request: ChatRequest):
-    """Handle chat completion requests with streaming support."""
+    """Handle chat completion requests with streaming support and optional translation."""
     try:
         # Check rate limit
         if not check_rate_limit(request.model):
@@ -98,6 +109,17 @@ async def chat_completion(request: ChatRequest):
                 status_code=400,
                 detail=f"Message too long. Maximum context length for {request.model} is {model_config['max_context']} tokens."
             )
+
+        # If translation is requested, modify the last message
+        if request.translation:
+            last_message = request.messages[-1]
+            original_content = last_message["content"]
+            translation_prompt = create_translation_prompt(
+                original_content,
+                request.translation.targetLanguage,
+                request.translation.sourceLanguage
+            )
+            request.messages[-1]["content"] = translation_prompt
 
         if request.stream:
             return StreamingResponse(
@@ -122,6 +144,15 @@ async def chat_completion(request: ChatRequest):
                 "completion_time": completion_time,
                 "completion_tokens": completion_tokens
             }
+
+            # If translation was requested, add translation info
+            if request.translation:
+                response_dict["translation"] = {
+                    "original_text": original_content,
+                    "translated_text": response.choices[0].message.content,
+                    "source_language": request.translation.sourceLanguage or "auto",
+                    "target_language": request.translation.targetLanguage
+                }
             
             return response_dict
     except Exception as e:
@@ -138,18 +169,24 @@ async def stream_chat_completion(request: ChatRequest):
         
         start_time = datetime.now()
         total_tokens = 0
+        full_response = ""
         
         for chunk in stream:
             if chunk.choices[0].delta.content:
                 content = chunk.choices[0].delta.content.replace('\n', '\\n')
                 # Rough token count for streaming (words + 1 for safety)
                 total_tokens += len(content.split()) + 1
+                full_response += content
                 yield f"data: {content}\n\n"
         
         # Calculate final rate for streaming
         end_time = datetime.now()
         duration = (end_time - start_time).total_seconds()
         tokens_per_second = total_tokens / duration if duration > 0 else 0
+        
+        # If translation was requested, send translation info
+        if request.translation:
+            yield f"data: [TRANSLATION] {request.translation.targetLanguage} {full_response}\n\n"
         
         # Send rate information at the end
         yield f"data: [RATE] {round(tokens_per_second, 2)} {total_tokens} {round(duration, 2)}\n\n"

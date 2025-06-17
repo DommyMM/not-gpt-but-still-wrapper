@@ -35,6 +35,7 @@ interface Chat {
     model: string;
     createdAt: string;
     updatedAt: string;
+    pinned: boolean;
 }
 
 const modelSpeeds: Record<string, number> = {
@@ -146,6 +147,37 @@ export default function ChatInterface() {
             await loadChats();
         } catch (error) {
             console.error('Error deleting chat:', error);
+        }
+    };
+
+    const pinChat = async (chatId: string) => {
+        try {
+            // Find the chat and toggle its pinned status
+            const chatToUpdate = chats.find(chat => chat.id === chatId);
+            if (!chatToUpdate) return;
+
+            const updatedChat = {
+                ...chatToUpdate,
+                pinned: !chatToUpdate.pinned
+            };
+
+            // Update the chat via API
+            await fetch(`/api/chats/${chatId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedChat)
+            });
+
+            // Update local state
+            setChats(prevChats => 
+                prevChats.map(chat => 
+                    chat.id === chatId 
+                        ? { ...chat, pinned: !chat.pinned }
+                        : chat
+                )
+            );
+        } catch (error) {
+            console.error('Error pinning chat:', error);
         }
     };
 
@@ -461,6 +493,7 @@ export default function ChatInterface() {
                 onNewChat={createNewChat}
                 onLoadChat={loadChat}
                 onDeleteChat={deleteChat}
+                onPinChat={pinChat}
             />
 
             {/* Main Chat Area */}
