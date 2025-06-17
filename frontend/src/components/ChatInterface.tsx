@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Mic, Send, Plus } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import ModelSelector from './ModelSelector';
@@ -46,6 +46,9 @@ export default function ChatInterface() {
         "What's the most interesting thing about AI?"
     ];
 
+    const sendDebounceRef = useRef<number>(0);
+    const chatCreationInProgress = useRef(false);
+
     // Load chats on component mount
     useEffect(() => {
         loadChats();
@@ -79,10 +82,10 @@ export default function ChatInterface() {
         }
     };
 
-    const saveChat = async () => {
+    const saveChat = async (messagesToSave: Message[] = messages) => {
         try {
             const chatData = {
-                messages,
+                messages: messagesToSave,
                 model: selectedModel
             };
 
@@ -93,6 +96,12 @@ export default function ChatInterface() {
                     body: JSON.stringify(chatData)
                 });
             } else {
+                if (chatCreationInProgress.current) {
+                    console.log('Chat creation already in progress, skipping duplicate POST.');
+                    return;
+                }
+                chatCreationInProgress.current = true;
+                console.log('Creating new chat with data:', chatData);
                 const response = await fetch('/api/chats', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -100,9 +109,11 @@ export default function ChatInterface() {
                 });
                 const newChat = await response.json();
                 setCurrentChatId(newChat.id);
+                chatCreationInProgress.current = false;
                 await loadChats();
             }
         } catch (error) {
+            chatCreationInProgress.current = false;
             console.error('Error saving chat:', error);
         }
     };
@@ -120,6 +131,10 @@ export default function ChatInterface() {
     };
 
     const handleSendMessage = async () => {
+        const now = Date.now();
+        if (now - sendDebounceRef.current < 1000) return; // 1 second debounce
+        sendDebounceRef.current = now;
+
         if (!inputValue.trim() || isLoading) return;
 
         const userMessage: Message = {
@@ -129,7 +144,15 @@ export default function ChatInterface() {
             timestamp: new Date()
         };
 
-        setMessages(prev => [...prev, userMessage]);
+        if (currentChatId) {
+            setMessages(prev => {
+                const updated = [...prev, userMessage];
+                saveChat(updated);
+                return updated;
+            });
+        } else {
+            setMessages(prev => [...prev, userMessage]);
+        }
         setInputValue('');
         setIsLoading(true);
 
@@ -141,11 +164,19 @@ export default function ChatInterface() {
                 role: 'assistant',
                 timestamp: new Date(),
                 model: selectedModel,
-                tokensPerSecond: 2200
+                tokensPerSecond: modelSpeeds[selectedModel] || 2200
             };
-            setMessages(prev => [...prev, aiResponse]);
+            setMessages(prev => {
+                const updated = [...prev, aiResponse];
+                // Only save here if it's a new chat (no currentChatId)
+                if (!currentChatId) {
+                    saveChat(updated);
+                } else {
+                    saveChat(updated);
+                }
+                return updated;
+            });
             setIsLoading(false);
-            saveChat();
         }, 1000);
     };
 
