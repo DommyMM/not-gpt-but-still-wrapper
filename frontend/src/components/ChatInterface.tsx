@@ -38,6 +38,7 @@ export default function ChatInterface() {
     const [chats, setChats] = useState<Chat[]>([]);
     const [currentChatId, setCurrentChatId] = useState<string | null>(null);
     const [isChatLoading, setIsChatLoading] = useState(false);
+    const [isStreaming, setIsStreaming] = useState(true);
 
     const suggestedPrompts = [
         "Tell me a fun fact about space!",
@@ -172,7 +173,7 @@ export default function ChatInterface() {
                         content: msg.content
                     })),
                     model: selectedModel,
-                    stream: true
+                    stream: isStreaming
                 })
             });
 
@@ -180,56 +181,78 @@ export default function ChatInterface() {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
 
-            const reader = response.body?.getReader();
-            const decoder = new TextDecoder();
-            let aiResponse: Message = {
-                id: (Date.now() + 1).toString(),
-                content: '',
-                role: 'assistant',
-                timestamp: new Date(),
-                model: selectedModel
-            };
+            if (isStreaming) {
+                const reader = response.body?.getReader();
+                const decoder = new TextDecoder();
+                let aiResponse: Message = {
+                    id: (Date.now() + 1).toString(),
+                    content: '',
+                    role: 'assistant',
+                    timestamp: new Date(),
+                    model: selectedModel
+                };
 
-            setMessages(prev => [...prev, aiResponse]);
+                setMessages(prev => [...prev, aiResponse]);
 
-            while (reader) {
-                const { done, value } = await reader.read();
-                if (done) break;
+                while (reader) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
 
-                const chunk = decoder.decode(value);
-                const lines = chunk.split('\n');
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
 
-                for (const line of lines) {
-                    if (line.startsWith('data: ')) {
-                        const data = line.slice(6);
-                        if (data === '[DONE]') {
-                            // Save the final message
-                            setMessages(prev => {
-                                const updated = [...prev.slice(0, -1), aiResponse];
-                                if (!currentChatId) {
-                                    saveChat(updated);
-                                } else {
-                                    saveChat(updated);
-                                }
-                                return updated;
-                            });
-                            break;
-                        } else if (data.startsWith('[RATE]')) {
-                            // Update tokens per second
-                            const rate = parseFloat(data.split(' ')[1]);
-                            aiResponse.tokensPerSecond = rate;
-                            setMessages(prev => [...prev.slice(0, -1), aiResponse]);
-                        } else {
-                            // Append content and handle newlines
-                            const formattedContent = data
-                                .replace(/\\n/g, '\n')  // Replace \n with actual newlines
-                                .replace(/\\"/g, '"')   // Replace \" with "
-                                .replace(/\\'/g, "'");  // Replace \' with '
-                            aiResponse.content += formattedContent;
-                            setMessages(prev => [...prev.slice(0, -1), aiResponse]);
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6);
+                            if (data === '[DONE]') {
+                                // Save the final message
+                                setMessages(prev => {
+                                    const updated = [...prev.slice(0, -1), aiResponse];
+                                    if (!currentChatId) {
+                                        saveChat(updated);
+                                    } else {
+                                        saveChat(updated);
+                                    }
+                                    return updated;
+                                });
+                                break;
+                            } else if (data.startsWith('[RATE]')) {
+                                // Update tokens per second
+                                const rate = parseFloat(data.split(' ')[1]);
+                                aiResponse.tokensPerSecond = rate;
+                                setMessages(prev => [...prev.slice(0, -1), aiResponse]);
+                            } else {
+                                // Append content and handle newlines
+                                const formattedContent = data
+                                    .replace(/\\n/g, '\n')  // Replace \n with actual newlines
+                                    .replace(/\\"/g, '"')   // Replace \" with "
+                                    .replace(/\\'/g, "'");  // Replace \' with '
+                                aiResponse.content += formattedContent;
+                                setMessages(prev => [...prev.slice(0, -1), aiResponse]);
+                            }
                         }
                     }
                 }
+            } else {
+                const data = await response.json();
+                const aiResponse: Message = {
+                    id: (Date.now() + 1).toString(),
+                    content: data.choices[0].message.content,
+                    role: 'assistant',
+                    timestamp: new Date(),
+                    model: selectedModel,
+                    tokensPerSecond: data.calculated_rate?.tokens_per_second || modelSpeeds[selectedModel]
+                };
+
+                setMessages(prev => {
+                    const updated = [...prev, aiResponse];
+                    if (!currentChatId) {
+                        saveChat(updated);
+                    } else {
+                        saveChat(updated);
+                    }
+                    return updated;
+                });
             }
         } catch (error) {
             console.error('Error sending message:', error);
@@ -309,10 +332,23 @@ export default function ChatInterface() {
                 {/* Header */}
                 <div className="bg-black/20 backdrop-blur-lg border-b border-white/10 p-4 flex items-center justify-between">
                     <h1 className="text-white font-semibold">AI Chat Demo</h1>
-                    <ModelSelector 
-                        selectedModel={selectedModel}
-                        onModelChange={setSelectedModel}
-                    />
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={() => setIsStreaming(!isStreaming)}
+                            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all ${
+                                isStreaming 
+                                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' 
+                                    : 'bg-white/10 text-white border border-white/20'
+                            }`}
+                        >
+                            <div className="w-3 h-3 rounded-full bg-current animate-pulse"></div>
+                            {isStreaming ? 'Streaming' : 'Standard'}
+                        </button>
+                        <ModelSelector 
+                            selectedModel={selectedModel}
+                            onModelChange={setSelectedModel}
+                        />
+                    </div>
                 </div>
 
                 {/* Messages Area */}
