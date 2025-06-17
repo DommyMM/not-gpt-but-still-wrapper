@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { Mic, Send, Plus } from 'lucide-react';
+import { Mic, Send, Plus, Loader2 } from 'lucide-react';
 import MessageBubble from './MessageBubble';
 import ModelSelector from './ModelSelector';
 import VoiceControls from './VoiceControls';
@@ -37,6 +37,7 @@ export default function ChatInterface() {
     const [selectedModel, setSelectedModel] = useState('llama3.1-8b');
     const [chats, setChats] = useState<Chat[]>([]);
     const [currentChatId, setCurrentChatId] = useState<string | null>(null);
+    const [isChatLoading, setIsChatLoading] = useState(false);
 
     const suggestedPrompts = [
         "Tell me a fun fact about space!",
@@ -71,13 +72,16 @@ export default function ChatInterface() {
 
     const loadChat = async (chatId: string) => {
         try {
+            setIsChatLoading(true);
             const response = await fetch(`/api/chats/${chatId}`);
             const chat = await response.json();
             console.log('Loaded chat:', chat);
             setMessages(chat.messages);
             setSelectedModel(chat.model);
             setCurrentChatId(chatId);
+            setIsChatLoading(false);
         } catch (error) {
+            setIsChatLoading(false);
             console.error('Error loading chat:', error);
         }
     };
@@ -232,7 +236,13 @@ export default function ChatInterface() {
             </div>
 
             {/* Main Chat Area */}
-            <div className="flex-1 flex flex-col">
+            <div className="flex-1 flex flex-col relative">
+                {/* Loading Spinner Overlay */}
+                {isChatLoading && (
+                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+                        <Loader2 className="w-12 h-12 text-cyan-400 animate-spin" />
+                    </div>
+                )}
                 {/* Header */}
                 <div className="bg-black/20 backdrop-blur-lg border-b border-white/10 p-4 flex items-center justify-between">
                     <h1 className="text-white font-semibold">AI Chat Demo</h1>
