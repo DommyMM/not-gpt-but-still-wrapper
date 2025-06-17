@@ -6,6 +6,15 @@ import MessageBubble from './MessageBubble';
 import ModelSelector from './ModelSelector';
 import VoiceControls from './VoiceControls';
 
+interface MessageVersion {
+    content: string;
+    model: string;
+    timestamp: Date;
+    tokensPerSecond?: number;
+    totalTokens?: number;
+    completionTime?: number;
+}
+
 interface Message {
     id: string;
     content: string;
@@ -15,6 +24,8 @@ interface Message {
     tokensPerSecond?: number;
     totalTokens?: number;
     completionTime?: number;
+    versions?: MessageVersion[]; 
+    currentVersionIndex?: number;
 }
 
 interface Chat {
@@ -280,6 +291,166 @@ export default function ChatInterface() {
         setInputValue(prompt);
     };
 
+    const handleRetryWithModel = async (messageId: string, newModel: string) => {
+        // Find the message and its original prompt
+        const messageIndex = messages.findIndex(m => m.id === messageId);
+        if (messageIndex === -1) return;
+        
+        const message = messages[messageIndex];
+        const userMessage = messages[messageIndex - 1]; // Get the user message that triggered this response
+        if (!userMessage) return;
+
+        setIsLoading(true);
+
+        try {
+            const response = await fetch('http://localhost:8000/api/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    messages: messages.slice(0, messageIndex).map(msg => ({
+                        role: msg.role,
+                        content: msg.content
+                    })),
+                    model: newModel,
+                    stream: isStreaming
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            if (isStreaming) {
+                const reader = response.body?.getReader();
+                const decoder = new TextDecoder();
+                let newVersion: MessageVersion = {
+                    content: '',
+                    model: newModel,
+                    timestamp: new Date()
+                };
+
+                // Initialize versions array if it doesn't exist
+                if (!message.versions) {
+                    message.versions = [{
+                        content: message.content,
+                        model: message.model || '',
+                        timestamp: message.timestamp,
+                        tokensPerSecond: message.tokensPerSecond,
+                        totalTokens: message.totalTokens,
+                        completionTime: message.completionTime
+                    }];
+                    message.currentVersionIndex = 0;
+                }
+
+                // Add new version
+                message.versions.push(newVersion);
+                message.currentVersionIndex = message.versions.length - 1;
+                message.content = newVersion.content;
+                message.model = newModel;
+
+                setMessages([...messages]);
+
+                while (reader) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6);
+                            if (data === '[DONE]') {
+                                setMessages([...messages]);
+                                break;
+                            } else if (data.startsWith('[RATE]')) {
+                                const [_, rate, tokens, time] = data.split(' ');
+                                newVersion.tokensPerSecond = parseFloat(rate);
+                                newVersion.totalTokens = parseInt(tokens);
+                                newVersion.completionTime = parseFloat(time);
+                                setMessages([...messages]);
+                            } else {
+                                const formattedContent = data
+                                    .replace(/\\n/g, '\n')
+                                    .replace(/\\"/g, '"')
+                                    .replace(/\\'/g, "'");
+                                newVersion.content += formattedContent;
+                                message.content = newVersion.content;
+                                setMessages([...messages]);
+                            }
+                        }
+                    }
+                }
+            } else {
+                const data = await response.json();
+                const newVersion: MessageVersion = {
+                    content: data.choices[0].message.content,
+                    model: newModel,
+                    timestamp: new Date(),
+                    tokensPerSecond: data.calculated_rate?.tokens_per_second || modelSpeeds[newModel],
+                    totalTokens: data.usage?.total_tokens,
+                    completionTime: data.time_info?.completion_time
+                };
+
+                // Initialize versions array if it doesn't exist
+                if (!message.versions) {
+                    message.versions = [{
+                        content: message.content,
+                        model: message.model || '',
+                        timestamp: message.timestamp,
+                        tokensPerSecond: message.tokensPerSecond,
+                        totalTokens: message.totalTokens,
+                        completionTime: message.completionTime
+                    }];
+                    message.currentVersionIndex = 0;
+                }
+
+                // Add new version
+                message.versions.push(newVersion);
+                message.currentVersionIndex = message.versions.length - 1;
+                message.content = newVersion.content;
+                message.model = newModel;
+                message.tokensPerSecond = newVersion.tokensPerSecond;
+                message.totalTokens = newVersion.totalTokens;
+                message.completionTime = newVersion.completionTime;
+
+                setMessages([...messages]);
+            }
+        } catch (error) {
+            console.error('Error retrying message:', error);
+            const errorMessage: Message = {
+                id: (Date.now() + 1).toString(),
+                content: "Sorry, I encountered an error while retrying. Please try again.",
+                role: 'assistant',
+                timestamp: new Date(),
+                model: newModel
+            };
+            setMessages(prev => [...prev, errorMessage]);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    const handleVersionChange = (messageId: string, versionIndex: number) => {
+        setMessages(prev => prev.map(msg => {
+            if (msg.id === messageId && msg.versions) {
+                const version = msg.versions[versionIndex];
+                return {
+                    ...msg,
+                    content: version.content,
+                    model: version.model,
+                    tokensPerSecond: version.tokensPerSecond,
+                    totalTokens: version.totalTokens,
+                    completionTime: version.completionTime,
+                    currentVersionIndex: versionIndex
+                };
+            }
+            return msg;
+        }));
+    };
+
     return (
         <div className="flex h-full">
             {/* Sidebar */}
@@ -386,6 +557,8 @@ export default function ChatInterface() {
                                 <MessageBubble 
                                     key={message.id} 
                                     message={message}
+                                    onRetry={(newModel) => handleRetryWithModel(message.id, newModel)}
+                                    onVersionChange={(index) => handleVersionChange(message.id, index)}
                                 />
                             ))}
                             {isLoading && (
